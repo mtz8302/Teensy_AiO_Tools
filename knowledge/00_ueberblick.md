@@ -1,10 +1,10 @@
 # Ueberblick: was wir wissen (Einstieg)
 
-**Version 1.0.0 Â· 2026-10-11 Â· gilt fuer Logs 2026-09-07 bis 2026-10-11**
+**Version 1.0.0 · 2026-10-11 · gilt fuer Logs 2026-09-07 bis 2026-10-11**
 **2-Minuten-Einstieg**: Stand, Architektur-Entscheidungen, was WIDERLEGT ist, die Messbasis
 und die offenen Luecken. Die Befunde selbst liegen in den Themendateien (IDs global).
 
-**Aeltere Verweise** wie "Register §1" oder "Register §2" (in `symptome.md`, `GRUNDZIELE.md`,
+**Aeltere Verweise** wie "Register §1" oder "Register §2" (in `symptome.md`, `archive/GRUNDZIELE_2026-10-11.md`,
 `WORKFLOW.md`, Code-Kommentaren) meinen die **heutigen Themendateien**: die Zeilen sind nach
 Thema verteilt, die **IDs sind unveraendert**. Weitere B-Nummern zaehlen global weiter.
 Die frueheren Abschnitte 0/3/4/5/6 stehen weiter hier im Ueberblick.
@@ -22,12 +22,25 @@ Die frueheren Abschnitte 0/3/4/5/6 stehen weiter hier im Ueberblick.
 | Betreiberbericht zuordnen, "hatten wir das nicht schon?" | `symptome.md` | S1...S8 + Chronik |
 | Ablauf, Invarianten, Git-Regeln, Kennzahlen-Panel | `WORKFLOW.md` | I1...I11 |
 | **Naechste Fahrt**: was fahren, welche Spalten auswerten, Zahl->Entscheidung | `70_feldprobe.md` | - |
-| Ziele, Messlatte (was "gut" heisst) | `GRUNDZIELE.md` | - |
+| Ziele, Messlatte (was "gut" heisst) | `01_ziele.md` | - |
+| Meldungen im Fuehrerhaus (PGN 221), Sprachen, Schalter, Meldungs-EEPROM | `90_aog_messages.md` | B10.80 |
+| **Web-UI ueber LAN, ESP32-Bridge, Seiten der Module (`sc.aog`, Modul-Proxy, DNS/mDNS)** | `95_webui_und_bridge.md` (Modulseite selbst: im jeweiligen Modulprojekt) | B11.1...B11.9 |
 | Werkzeuge finden | `tools/analysis/README.md`, `tools/heading_bridge/README.md`, `tools/sim/README.md` | - |
 
 ## 0. STAND (diesen Block bei jeder Sitzung zuerst lesen und aktualisieren)
 
-* **ZIEL GESCHAERFT (10-12, GRUNDZIELE §1.0)**: das Heading soll auf Geraden und in leichten
+* **FAHRDYNAMIK-SITZUNG 2026-11-06 (Branch `feat/hold-att-rate`)**: die Kennzahl
+  "ruckelig" (Ausgabe steht < 0,2 Grad/100 ms ODER springt > 3x Lageschritt, in
+  Kurvenframes der Lage > 2 Grad/100 ms) fiel in fuenf Schritten **23 % -> 18 -> 11 -> 7 ->
+  4 -> 3 %**; stehende Frames **77 -> 6**; Standrauschen p50 0,2 / p90 1,0 / p99 2,1-2,5
+  Grad. Die fuenf Ursachen stehen als **B10.73...B10.77** in `10_heading.md` (MA-Fenster
+  nach Drehrate, Halten-Zweig in vier Teilen, gamma/2 ratenbegrenzt, LIVE-Rampe folgt der
+  Lagrate, Snap-Einfrieren entfernt). **B10.78** = Halte-Deckel aus der Fahrzeuggeometrie
+  (Knicklenker/Ackermann, deckungsgleich mit B10.33/B10.46), **B10.79** = was die Metrik
+  nicht sieht. Neu: **`90_aog_messages.md`** (PGN 221 Hardware-Meldungen im Fuehrerhaus).
+  Offene Punkte: `80_plan.md` §4.
+
+* **ZIEL GESCHAERFT (10-12, 01_ziele.md §1.0)**: das Heading soll auf Geraden und in leichten
   Kurven nur **±0,5°** schwanken und sich mit **≤ 1 °/s** ändern — **in Grad und Grad/s, nicht
   je Frame** (Logs kommen mit 5/10/20 Hz; die alte Zeile „sd je 0,1 s (10 Hz)" war
   rate-abhängig ✗). Begründung: 0,5° = Eigenrauschen der Dual-Antenne (0,71 m, `uni_hdgsd`
@@ -227,7 +240,7 @@ aeltere Dokumente nur, wenn sie eine heute noch geltende Entscheidung tragen - d
   3. **HR-Logs 09-27 bis 10-06**: `heading_bridge_concept.md` §1...§9 (aelteste Quelle),
      `heading_bridge_report_2026-10-02.md` §1/§5/§6, `baseline_gate_findings` §3/§4,
      `skewfind` §7...§13, `skewmech` §7a...§7g, `ring` §5/§6/§9/§12, `f9p` §1/§2/§6, `imu_roll`.
-  4. **10-07 bis 10-11** (die 10-10-Verweise stehen in GRUNDZIELE §7).
+  4. **10-07 bis 10-11** (die 10-10-Verweise stehen in 80_plan.md §4).
   5. Dann `tools/sim/regression.ps1` + `regression_baseline.json` ueber den Referenz-Log-Satz.
 * **Bekannte Fallen**: Skripte nur mit `-ExecutionPolicy Bypass`; Sprungzahlen nur nach der
   Werkzeugkorrektur vom 10-11 verwenden; `_l1009.ps1` nicht mehr benutzen.
@@ -251,7 +264,7 @@ heading_recovery_concept_2026-10-04.md · `skewmech` = heading_skew_mechanism_20
 | 3.4 | Im Ring relatives Rauschen statt absolutem (posRelativeNoiseM 0,02; vorher 137 Grad bei 1 m ohne RTK => Schritt C still deaktiviert) | recovery (10-05) |
 | 3.5 | Roll-Einheiten sind Grad (Faktor 1); "Roll nur im Stand nutzbar" wurde vom Betreiber korrigiert; Roll und Position muessen zeitlich ausgerichtet sein | imu_roll §1/§2/§6/§7 |
 | 3.6 | F9P- und UM982-Regime sind NICHT gleichwertig | f9p §3 |
-| 3.7 | Betreiber-Regeln 10-11: gute Datenlage = treu+schnell, sonst stetig/halten; keine Zirkelbezuege (Heading<->VWAS); IMU kein Zwang; WAS-Nullpunkt bei Keya bei jedem Start finden | GRUNDZIELE §1.1/§3.1 |
+| 3.7 | Betreiber-Regeln 10-11: gute Datenlage = treu+schnell, sonst stetig/halten; keine Zirkelbezuege (Heading<->VWAS); IMU kein Zwang; WAS-Nullpunkt bei Keya bei jedem Start finden | 01_ziele.md §1.1 / WORKFLOW.md §8.1 |
 | 3.8 | Der **Host-Simulator** baut die ECHTEN Quellen (HeadingBridge/PositionHistory-Kopien) gegen Stubs, faehrt echte Logs im Log-Zeittakt und sendet `$PAOGI` 10 Hz live an AgIO:9999 (8888 wird nicht gebunden). Er ist das Verifikationswerkzeug fuer JEDEN Schritt | simulator_concept §13...§17, `tools/sim/README.md` |
 
 
@@ -329,8 +342,79 @@ heading_recovery_concept_2026-10-04.md · `skewmech` = heading_skew_mechanism_20
    F*/R*/P*, Projektion/Resync) sowie die Werkzeug-Kommentare der aelteren `tools/analysis`-
    Skripte.
 9. Widerspruch, der noch zu klaeren ist: Modellskala 1,30 (10-04) gegen 1,00 (10-06) - siehe
-   GRUNDZIELE §7.2. Bis das geklaert ist, gilt keine der beiden Zahlen als gesichert.
+   80_plan.md §4. Bis das geklaert ist, gilt keine der beiden Zahlen als gesichert.
    **Nachtrag 10-11**: beide Messungen sind jetzt datiert belegt (**B8.3** aus 09-21 und
    **B8.43** aus 10-05) - die Aufloesung ist vermutlich **Nichtlinearitaet** (kleine Winkel:
    Verstaerkung zu hoch, grosse Winkel: zu niedrig).
+
+
+## 7. Datei-Index (was in welcher Datei steht)
+
+Die Themenkarte oben beantwortet "welche Frage wohin"; hier steht die Gegenrichtung –
+welche Datei was beantwortet. Ziele und Zahlen: `01_ziele.md`. Plan und offene Punkte:
+`80_plan.md`. Ablauf und Regeln: `WORKFLOW.md`.
+
+| Datei | Beantwortet |
+|---|---|
+| `01_ziele.md` | Ziele, Akzeptanzkriterien, Messlatte je Pfad (H/P/R/VWAS) |
+| `90_aog_messages.md` | PGN 221 (Hardware-Messages): Format, Katalog, Flankentriggerung, Sprachen (EN/DE im Flash, LOCAL im EEPROM), EEPROM-Block 2000, Seite `/hwmsg` |
+| `95_webui_und_bridge.md` | Web-UI der AiO ueber LAN und ESP32-Bridge per UART: Alias `sc.aog`/IP-Weg, DNS/mDNS, Virtual Host, Modul-Proxy, Modulliste (PGN 203). Die Modulseite selbst ist im Modulprojekt dokumentiert (Section Control: `AOG_Section_Control_ESP32/docs/WEBSEITE_UND_NETZWERK.md`) |
+| `archive/GRUNDZIELE_2026-10-11.md` | Original der Ziele-/Regel-/Plan-Sammlung (Archiv, ersetzt durch 01_ziele / 80_plan / WORKFLOW §8) |
+| `heading_bridge_concept.md` (10-01) | Gesamtkonzept, Fusion, Gates, Modellgleichung, Historie |
+| `heading_bridge_report_2026-10-02.md` | Messbericht Kurve/Brücke, Rauschzahlen, kritische Sektion |
+| `baseline_gate_findings_2026-10-03.md` | Baseline-/Qualitäts-Gate, Kaltstart, Empfängerfelder |
+| `heading_skew_findings_2026-10-03.md` | Schräglage: Identität (AOG +88), psi-Fehler = Schräglage |
+| `heading_skew_mechanism_2026-10-04.md` | **psi folgt dem MODELL, die Attitude zieht nicht** (80 Grad / 20 s), R-Deckel, Re-Seed |
+| `heading_recovery_concept_2026-10-04.md` | Recovery-Konzept: Projektion als Träger, Zustände |
+| `position_ring_buffer_architecture.md` (10-04) | Ringpuffer, Kurslängen, Verfügbarkeit |
+| `f9p_vs_um982_2026-10-04.md` | Empfänger-Vergleich, Qualitätsfelder |
+| `imu_roll_units_and_quality_2026-10-05.md` | Roll-Einheiten und Roll-Qualität |
+| `heading_findings_2026-10-10.md` | Arbeitsstand 10-10: Positionskurs als Wahrheit, Trust-ROC, `rl_clip` frisst Kurven |
+| `simulator_concept_2026-10-11.md` | Host-Simulator (S1/S2), Replay-Messung, UDP nach AOG |
+| `10_heading.md` … `70_feldprobe.md` | Themenreihe mit Befunden B… und Beleg je Zeile |
+| `WORKFLOW.md` | Ablauf gegen das Im-Kreis-Drehen: 5 Tore, Invarianten, Git-Regeln, Arbeitsregeln §8 |
+| `80_plan.md` | Phasenplan 0–6, offene Punkte/Widersprüche, Fix 1, Entscheidungen D1–D7 |
+| `symptome.md` | Symptom → bekannte Ursachen → Prüfung: erster Ort für jeden Feldbericht |
+
+## 8. Werkzeuge
+
+Die Auswertewerkzeuge liegen **im Arbeits-Repository des Betreibers** (`tools/`), nicht in
+diesem Firmware-Repository. Wer sie braucht, fragt nach dem Arbeitsstand; die Konzepte und
+Ergebnisse sind hier dokumentiert.
+
+| Verzeichnis | Index | Wofür |
+|---|---|---|
+| `tools/analysis` | `tools/analysis/README.md` | HR-Rohlogs (10 Hz): Fahrten, Sprünge, Schräglage, Modell |
+| `tools/heading_bridge` | `tools/heading_bridge/README.md` | HBUF-Dumps: Gate/Filter/Modell, Kurven-Proportionalität |
+| `tools/sim` | `tools/sim/README.md` (+ Konzept `simulator_concept_2026-10-11.md`) | Host-Simulator: echte Quellen gegen Logs, `$PAOGI` live nach AgIO (9999) |
+
+Standardaufruf (Pfade relativ zum Arbeits-Repository, Skripte immer mit
+`-ExecutionPolicy Bypass`, weil LocalMachine auf dem Betreiber-Rechner `Restricted` ist):
+
+```powershell
+. .\tools\analysis\HrLog.ps1
+$d = Read-HrLog '2026-10-11 6-52 0 r hof bach brücke 90 failed Gerade 21kmh verwackelt.txt'
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\analysis\_l1010.ps1 -Filter '2026-10-11*.txt'
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\heading_bridge\curve_proportionality.ps1 -Log '<log>'
+```
+
+Neue Fahrt: **`-Filter` des vorhandenen Werkzeugs** – keine neue Dateikopie (die alten
+`_l1009.ps1`/`_l1010.ps1` waren genau solche Kopien, `_l1009.ps1` ist ersetzt).
+
+## 9. Datenlage: Logs und Betreiber-Befunde
+
+**Quellenlage (geprüft 10-11)**: 128 datierte Fahrten vom **2026-09-08 bis 10-11** in drei
+Familien – VWAS-Kalibrierung (`Log virtual WAS …`, 09-08 und 09-21), Heading-Beginn
+(`Log virtual heading …` / `log 2026-09-23 …`), HR-Logs ab 09-27. **Kein Material von Juni bis
+August 2026**, Git-Zeitleiste erst ab 10-04. Details: §0 oben.
+
+| Log | Befund des Betreibers |
+|---|---|
+| 10-09 (3 Logs) | schräges Heading, leichte Schrägfahrt, Sprünge bei schlechtem Empfang |
+| 10-10 12-31 | 90-Grad-Kurve klappt nicht, unter Baum/Brücke schlecht |
+| 10-10 12-36 | Heading teils sehr schlecht, Positionssprung |
+| 10-10 15-46 | Heading lost (Hof/Bach/Brücke) |
+| **10-11 6-52** | 90-Grad-Kurve FALSCH + Sprünge am Kurvenende; Gerade 21 km/h verwackelt; Brücke total off (Ende fast im Stand: Sprung) |
+| **10-11 6-57** | Brücke 6 km/h: Heading verloren + Positionssprung |
+| **10-11 7-01** | Baum/Brücke 1,5 km/h: Heading schlecht, Schrägfahrt, **Lenkwinkel 5,6 Grad off** |
 

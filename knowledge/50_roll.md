@@ -1,6 +1,6 @@
 # 50 Roll (R)
 
-**Version 1.0.0 Â· 2026-10-11 Â· gilt fuer Logs 2026-09-07 bis 2026-10-11**
+**Version 1.0.0 · 2026-10-11 · gilt fuer Logs 2026-09-07 bis 2026-10-11**
 Aufgeteilt aus dem frueheren Register `WISSENSSTAND.md` (10-11, danach geloescht). **Die B-Nummern sind global und unveraendert** -
 sie bleiben in allen Verweisen, Commits und Code-Kommentaren gueltig. Zugeordnet nach
 HAUPThema der Zeile (`<!-- aus ... -->` nennt den Ursprungsabschnitt); Querthemen stehen
@@ -63,3 +63,90 @@ im Text. Einstiege: `00_ueberblick.md` (2 Minuten) und `symptome.md` (je Betreib
 <!-- aus 9. Weitere Module - Einheiten, Fallen und "nicht nochmal" -->
 | B9.18 | **Im PANDA-Zweig gehoert KEIN Dual-Roll-Rueckfall hin** (waere toter Code): `selectMessageType()` liefert PAOGI, sobald `hasDualHeading` gilt, und PAOGI nimmt den Roll ohnehin aus `gnssData.dualRoll` -> der PANDA-Zweig laeuft nur OHNE Dual-Heading. **Der IMU-Ausfall der 09-21-Logs betrifft den Roll, der AOG erreicht, also NICHT** | `NAVProcessor.cpp:163` |
 
+
+## Messung 2026-11-09 - der Roll schwingt auch, wenn das Fahrzeug STEHT
+
+Acht Logs (3x Knicklenker, 5x Fendt). Betreiber: ausdruecklich OHNE Wellen im PWM des Autosteer nachgeprueft - siehe B11.13.
+
+| # | Befund | Beleg |
+|---|---|---|
+| B11.11 | **Der Roll schwingt IM STAND, also ist er kein Fahrwerkseffekt** | bei `v < 0,05 m/s` auf ebener Flaeche: `abs(roll_bridge)` max 3,8...7,0 Grad, sd 0,8...2,0 in 6 von 8 Logs (Fahrt bei v > 1 m/s: max 6,3...15,4, sd 1,1...5,0 - dieselbe Groessenordnung). Ein stehender Traktor kann nicht wanken -> die Welle ist ein **Artefakt der Dual-Loesung**, nicht die Strasse |
+| B11.12 | **Groesse in Metern / Betreiber-Bestaetigung** | Ausgabe-Spanne -6,5...+7,2 Grad = bis **47,7 cm** Positionsversatz bei 2 m Antenne; an der Stelle des Betreibers ("roll -4 bis +4") sind es `sin(4 Grad) * 2 m` = **14 cm** - seine 15 cm sind damit erklaert |
+| B11.13 | **Die Welle kommt NICHT von der Lenkung** (Betreiber-Hypothese widerlegt) | Roll-Streuung bei stehender Lenkung (`abs(pwm) < 3`) sd 2,14 Grad gegen 2,33 Grad bei aktiver (`abs(pwm) > 15`); Kreuzkorrelation Roll gegen `pwm` max r = 0,16 (Lag -0,8 s), gegen `aog_tgt` 0,32 ohne klaren Lag (alle Lags 0,21...0,32 = gemeinsamer Streckentrend). Periode der Welle p50 4,8 s (p10 1,2 s) |
+| B11.14 | **Der Roh-Roll ist unbrauchbar, die Ausgabe ist nur gedeckelt** | roh -66,1...+50,8 Grad; ausgegeben max **1,000 Grad/Frame** (harter Deckel, 10 Hz = 10 Grad/s), Deckel greift in **5...10 %** der Fahreframes -> der interne Roll will staendig schneller als er darf. `roll_src` 1 (dual) 82 %, 4 (gehalten) 18 % |
+
+**Folge fuer die Ausgabe:** AOG rechnet `sin(roll) * Antennenhoehe` als Querversatz. Ein
+Roll-Artefakt von +-4 Grad bei 2 m ist ein **14-cm-Positionszittern**, das AOG als Querfehler
+sieht - unabhaengig von der Heading-Kette. Der Roll ist damit nach dem Heading der **zweite**
+Eintrag in die unruhige Lenkung (in der Ursachenzuordnung der 11-09-Logs fielen 0...26 % der
+Lenk-Zappel-Frames mit einem Roll-Sprung zusammen, 43...95 % mit einem Heading-Sprung).
+### Nachtrag 2026-11-09: die URSACHE des Roll-Zitterns (B11.15)
+
+| # | Befund | Beleg |
+|---|---|---|
+| B11.15a | **Der Roll kommt aus dem Baseline-PITCH** der quer montierten Dual-Antenne | `GNSSProcessor.cpp:1914-1922` (Kommentar: "THIS IS THE VEHICLE ROLL ... Do not fix this to read field 5") |
+| B11.15b | **Die Roll-Messung bricht bei LANGSAMER FAHRT zusammen** | dual-Roll-Streuung nach Tempo (PP-Log): Stand 1,83 Grad, 0,05...0,5 m/s **10,33**, 0,5...1 m/s 7,46, 1...2 m/s **12,23**, ueber 2 m/s **1,64**. Parallel `uni_ptchsd` p90 = 26,8 / 214,9 / 3,76 / 1,26 Grad - der Empfaenger SAGT es also selbst |
+| B11.15c | **Die Baseline-Laenge ist der Zeuge** | `uni_len` springt 0,25 ... 8,26 m (p50 2,76) statt konstant zu sein; `baseline_dev_pct` ist im Log **leer** (NaN, n = 0) - die Spalte traegt nichts mehr |
+| B11.15d | **... und die vorhandene Qualitaetspruefung steuert nur den HALTEWERT, nicht die Ausgabe** | `HeadingBridge.cpp:1883-1896`: `rollQualOk` aus `uniPtchStdDevDeg <= 3,0` (Hysterese 6,0) und `baselineDevPct <= 5 %`. Kommentar `:1902`: **"die AUSGABE bleibt live, nur der Haltewert wird gereinigt"**. Ein Frame mit 215 Grad Pitch-sigma laeuft damit live durch den LPF |
+| B11.15e | **Keine IMU als Ersatz im Fahrzeug** | `imu_roll` ist im ganzen Log **exakt konstant** (sd 0,00 im Stand UND in Fahrt) -> kein IMU-Roll vorhanden, B8.42/B8.110 greifen hier nicht |
+
+**Konsequenz (noch NICHT gebaut):** die Roll-Qualitaet (`uniPtchStdDevDeg`, `uni_len`) muss die
+AUSGABE steuern - bei schlechter Epoche halten bzw. die Rampen-Rueckkehr nutzen -, nicht nur den
+Haltewert. Das ist eine Aenderung an der Ursache; "im Stand halten" waere nur ein Symptom.
+### B11.34 - Roll-Drift: die Indikatoren EXISTIEREN und filtern schon - was uebrig bleibt (2026-11-10)
+
+Betreiber-Frage: "was ist aus dem Roll-Drift geworden? gibt es Qualitaetsindikatoren, die das
+anzeigen? dann koennten wir es filtern".
+
+**Antwort: ja, es gibt sie - und der Filter benutzt sie bereits.** Gemessen am 11-09 (PP-Log,
+6877 Frames; Knicklenker-Log, 2730 Frames):
+
+| | PP (Fendt) | Knicklenker |
+|---|---|---|
+| **ROH** `dualRoll` Spanne | 13,69 Grad | **48,34 Grad** |
+| **AUSGABE** an AOG Spanne | **7,60 Grad** | **19,80 Grad** |
+| Ausgabe im Stand (p95) | **5,20 Grad** | 0,00 Grad |
+| `roll_src` = 4 (gehalten) | 1233 Frames | 1044 Frames |
+
+| # | Befund | Beleg |
+|---|---|---|
+| B11.34a | **`uni_ptchsd` TRENNT die Roll-Ausreisser mit Faktor 27** | Roll-Gruppen im PP-Log: `abs(roll) <= 5` -> uni_ptchsd p50 **1,17** Grad (n=5781); `abs(roll) > 10` -> **32,16** Grad (n=445). `uni_hdgsd` 0,52 -> 29,03; `roll_src` 1 -> **4** |
+| B11.34b | **Der Filter greift schon und halbiert bis drittelt die Spanne** | Roh -> Ausgabe: PP 13,69 -> **7,60** Grad; Knicklenker 48,34 -> **19,80** Grad. Mechanik: `rollQualitySdDeg` (Hysterese 3/6 Grad) + `rollQualityBaselineTolPct`, `roll_src = 4` heisst "gehalten" (`HeadingBridge.cpp:1828-1832, 1872`) |
+| B11.34c | **Was uebrig bleibt: der Stand** | PP-Ausgabe im Stand (v < 0,3): p95 **5,20** Grad, Spanne **6,70** Grad. Bei 2,2 m Antennenhoehe sind das `sin(3,35 Grad) * 2,2 m` = **~13 cm** - genau die beobachteten 15 cm |
+| B11.34d | **DORT HELFEN DIE QUALITAETSINDIKATOREN NICHT** | Im Stand ist die Qualitaet GUT (`uni_ptchsd` p50 **1,17** Grad, also unter `rollQualitySdDeg`) - der Empfaenger meldet keinen Fehler. Die Schwankung ist also kein erkanntes Artefakt, sondern **echtes Empfaengerrauschen bei stehender Maschine** |
+
+**Schlussfolgerung:** Filtern nach Qualitaet ist bereits ausgeschoepft. Was im Stand bleibt, laesst
+sich nur ueber ein ANDERES Kriterium daempfen: **eine Querneigung kann sich im Stand nicht
+aendern** (ausser durch Einfedern, und das ist langsam). Ein Stand-Gate (v unter Schwelle ->
+Roll-Zeitkonstante hoch / halten) ist damit physikalisch begruendet und braucht keinen
+Qualitaetsindikator - es braucht das Tempo.
+
+**Nicht gebaut** (bewusst): erst pruefen, ob die 15 cm in AOG wirklich als Positionstoerung
+ankommen - AOG rechnet `sin(roll) * Antennenhoehe` in einen Querversatz um, und ob das im Stand
+sichtbar stoert, ist eine Betreiber-Entscheidung, keine Rechenfrage.
+
+### B11.35 - Baseline als Roll-Kriterium: GEPRUEFT und VERWORFEN (2026-11-10)
+
+Betreiber-Idee: die Baseline-Laenge als Kriterium nehmen. Sie ist bereits im Roll-Gate
+(`rollQualityBaselineTolPct`), die Frage war, ob sie den Rest-Fehler im Stand anzeigt.
+
+**Messung (PP-Log, nur Stand v < 0,3, Roll-AUSGABE nach |baseline_dev| gruppiert):**
+
+| abs(baseline_dev) | n | roll p05 | roll p95 | Spanne | uni_len p95 |
+|---|---|---|---|---|---|
+| < 1 % | 996 | -3,50 | 5,40 | **8,90** | 0,7210 |
+| 1...2 % | 1082 | -1,50 | 4,80 | 6,30 | 0,7290 |
+| 2...3 % | 419 | -1,30 | 5,00 | 6,30 | 0,7340 |
+| **> 3 %** | 322 | 0,30 | 4,90 | **4,60** | 0,7610 |
+
+| # | Befund | Beleg |
+|---|---|---|
+| B11.35a | **Die Baseline trennt den Roll-Fehler NICHT - sie korreliert UMGEKEHRT** | Bei bester Baseline (`|dev| < 1 %`) ist die Roll-Spanne mit **8,90 Grad** am GROESSTEN, bei schlechtester (`> 3 %`) mit 4,60 Grad am kleinsten |
+| B11.35b | **Warum das physikalisch plausibel ist** | Der Roll kommt aus dem PITCH der Baseline. Bei stehender Maschine sehen beide Antennen dieselben Satelliten, die Neigung ist geometrisch bestimmt - die geloeste LAENGE hat darauf kaum Einfluss. Eine schwankende Laenge aendert die Neigung nicht, sie aendert nur den Skalenfaktor |
+| B11.35c | **Die Baseline-Geometrie selbst ist im Stand unruhig** | `uni_len` schwankt im Stand um **48 mm** (0,6850...0,7330) bei 711 mm mechanisch = **6,8 %**; `baseline_dev` von -3,3 bis +2,8 %. Beim Knicklenker ist die Loesung im Stand **kaputt**: `uni_len` p95 = **6,894 m**, `bdev` p95 = **330,5 %** |
+| B11.35d | **Damit ist die Kandidatenliste fuer den Stand-Fehler erschoepft** | `uni_ptchsd` trennt die GROSSEN Ausreisser (Faktor 27, B11.34a) und wird benutzt; `baseline_dev`/`uni_len` trennen nicht (B11.35a); `roll_src = 4` markiert nur die bereits gefilterten Frames. Fuer die restlichen +-4...5 Grad im Stand gibt es **keinen** Qualitaetsindikator - nur das Tempo |
+
+**Konsequenz:** Ein Stand-Gate bleibt der einzige physikalisch begruendete Weg, ist aber
+**nicht** durch einen Indikator ausloesbar, sondern nur durch `v`. Der Knicklenker-Befund
+(`uni_len` bis 6,9 m im Stand) ist ein EIGENER Fehler und gehoert nicht zum Roll - dort ist die
+Lage-Loesung selbst unbrauchbar, was die 19,80 Grad Roll-Spanne in Fahrt erklaert.

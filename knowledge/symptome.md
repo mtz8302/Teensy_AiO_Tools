@@ -40,12 +40,12 @@ mit *einem* Log und *wenigen* Zahlen fahren → erst dann fixen (Workflow Tor 1)
 ## S5 „Heading verwackelt" (Gerade 20 km/h)
 | a | Dual-Heading jittert 2–6°/Frame (Empfänger meldet 0,32–0,55) | `_noise.ps1`, `spike_shape.ps1`, `_band57.ps1` | B1.12 |
 | b | Latenz der Kette (`rollLpfTauS`) | `_lag.ps1` (Kreuzkorrelation) | B1.13 |
-| c | Filterstärke nach falschem Kriterium gestaffelt (Tempo statt Datenlage) | `_sim_stage.ps1`, `_sim_filters.ps1` | GRUNDZIELE D6 |
+| c | Filterstärke nach falschem Kriterium gestaffelt (Tempo statt Datenlage) | `_sim_stage.ps1`, `_sim_filters.ps1` | 01_ziele.md D6 |
 
 ## S6 „Lenkwinkel ist x Grad off" — VWAS (gekoppelt an das Heading)
 | # | Ursache | Prüfung | Stand |
 |---|---|---|---|
-| a | **WAS-Nullpunkt** (Keya-Encoder startet bei jedem Start bei 0, ohne Bezug zu den Rädern) | Lenkwinkel-p50 auf geraden, sauberen Epochen (Soll 0); Nullpunkt über die Fahrt stabil? | B3.7, GRUNDZIELE §3.1 |
+| a | **WAS-Nullpunkt** (Keya-Encoder startet bei jedem Start bei 0, ohne Bezug zu den Rädern) | Lenkwinkel-p50 auf geraden, sauberen Epochen (Soll 0); Nullpunkt über die Fahrt stabil? | B3.7, WORKFLOW.md §8.1 |
 | b | Skala (`L_implied` über die Winkelbins nicht konstant) | `steering_angle_from_circle.ps1`, `circles.ps1` | B1.16 |
 | c | Modell-Bias statt echter Nullfehler | `bias_runaway.ps1`, `sc_b` (Soll 0) | I3 |
 | d | **Scheinbar falscher Lenkwinkel — Ursache ist das HEADING** (09-27: implizierte Radstände 1,0–4,8 m bei 2,14 m) | erst `_hsources.ps1`/`_straight.ps1` prüfen, dann den Sensor | B1.16 |
@@ -82,7 +82,7 @@ hatten wir schon (oft in einem anderen Gewand).
 | 10-05 | „ohne RTK genauso gut" | relatives Positionsrauschen ist RTK-unabhängig (p50 0,5 cm) | `posRelativeNoiseM` 0,02 statt absoluter σ im Ring-R | gelöst, pfadverankerte Quellen trugen (err_psi −0,18°) | recovery 10-05 |
 | 10-05 | „IMU-Roll unbrauchbar" | **falsch** — Einheiten sind Grad (Faktor 1), Achsen getauscht | Roll-Kanal nur mit frischen Daten, Roll+Position zeitlich ausrichten | gelöst (Korrektur des Befunds) | imu_roll §0/§1 |
 | 10-09/10-10 | „90°-Kurve wird nicht gefahren / schräg" | `rawAz` fiel auf `psi` zurück (176° Lage vs. −95° publiziert, `out_lim`=0); plus `rl_clip` 24–51 frisst 141–151° | Fix A+B2 (rawAz immer Dual-Lage bei qfOk); Manöverterm vorgeschlagen | A+B2 drin, Manöverterm offen | 10-10 §1/§2.12 |
-| 10-11 | „unter der Brücke total off", „1,5 km/h schräg" (17,1°!) | Ausgabe hängt zu 92 % an `att`, schlechte Epochen 10–24° daneben; WAS-Nullpunkt 5,6° (Betreiber) | LIVE-Gate/Kurs-Träger härten, WAS-Nullpunkt aus Rohfix | offen, zu entscheiden | 00_ueberblick.md §5, GRUNDZIELE §9 |
+| 10-11 | „unter der Brücke total off", „1,5 km/h schräg" (17,1°!) | Ausgabe hängt zu 92 % an `att`, schlechte Epochen 10–24° daneben; WAS-Nullpunkt 5,6° (Betreiber) | LIVE-Gate/Kurs-Träger härten, WAS-Nullpunkt aus Rohfix | offen, zu entscheiden | 00_ueberblick.md §5, 80_plan.md §6 |
 | 10-11 | „Positionssprung" in 7-01 (3,17 m) | Empfängerausfall: `uni_hdgsd` 93,69, `att_q` 0 — **nicht** unsere Projektion | Projektionsumschaltung ausschließen (I4) | belegt | `_jumps.ps1`, `_steps.ps1` |
 | 10-11 | Werkzeug meldete „43,8 % Sprünge" | Sprungschwelle `max(0,5·v·dt+0,15; 0,45)` war für >6 km/h falsch skaliert | Schwelle auf `max(1,5·v·dt+0,15; 0,40)` | gelöst, alte Zahlen unbrauchbar | `_l1010.ps1` §3 |
 | 10-11 | S4/S8-Kandidat „IMU-Ratenpfad (BNO-Sägezahn)" — **ausgeschlossen** | `imu_flags = 0`, `imurate = 0,00` in ALLEN Frames der drei Logs | keine Maßnahme nötig | **negativ belegt** (spart die ganze Suche) | `imu_presence.ps1 -Filter '2026-10-11*'` |

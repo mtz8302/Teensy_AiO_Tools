@@ -1,6 +1,6 @@
 # 60 Empfaenger, NMEA, Log-Spalten & Werkzeuge (E)
 
-**Version 1.0.0 Â· 2026-10-11 Â· gilt fuer Logs 2026-09-07 bis 2026-10-11**
+**Version 1.0.0 · 2026-10-11 · gilt fuer Logs 2026-09-07 bis 2026-10-11**
 Aufgeteilt aus dem frueheren Register `WISSENSSTAND.md` (10-11, danach geloescht). **Die B-Nummern sind global und unveraendert** -
 sie bleiben in allen Verweisen, Commits und Code-Kommentaren gueltig. Zugeordnet nach
 HAUPThema der Zeile (`<!-- aus ... -->` nennt den Ursprungsabschnitt); Querthemen stehen

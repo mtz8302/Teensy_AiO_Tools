@@ -1,6 +1,6 @@
 # 40 VWAS & Lenkwinkel (V)
 
-**Version 1.0.0 Â· 2026-10-11 Â· gilt fuer Logs 2026-09-07 bis 2026-10-11**
+**Version 1.0.0 · 2026-10-11 · gilt fuer Logs 2026-09-07 bis 2026-10-11**
 Aufgeteilt aus dem frueheren Register `WISSENSSTAND.md` (10-11, danach geloescht). **Die B-Nummern sind global und unveraendert** -
 sie bleiben in allen Verweisen, Commits und Code-Kommentaren gueltig. Zugeordnet nach
 HAUPThema der Zeile (`<!-- aus ... -->` nennt den Ursprungsabschnitt); Querthemen stehen
@@ -68,6 +68,8 @@ im Text. Einstiege: `00_ueberblick.md` (2 Minuten) und `symptome.md` (je Betreib
 | B8.39 | **Das Modell darf den Nullpunkt NICHT lernen** (Betreiber 09-27: *"den 0 punkt der lenkung wird von der lenkung VWas festgelegt..."*) - **zwei Lerner auf einer Groesse kaempfen** | 14-12-Fahrt: der Bias-Zustand lief von **5,1 auf +15,0 an seinen Anschlag**, waehrend das VWAS noch seinen Trim lernte |
 <!-- aus 8. HeadingBridge: gemessene Entscheidungen aus den Code-Kommentaren (H) -->
 | B8.43 | **Der Widerspruch der Modellskala ist jetzt datiert und beidseitig belegt**: 10-05 per Frame, GERADEAUS, wheel 0,09...0,88 Grad -> **das Modell dreht 1,2...1,4x zu VIEL**, der Ueberschuss (+0,5...+0,9 Grad/s) baut in ~10 s einen 9-Grad-Offset auf, weil die Korrektur ~0 ist | Gegen B8.3 (09-21, 1-s-Fenster, echte Kurven, TLS): die Maschine drehte nur **0,71** der geometrischen Gierrate. **Vermutung, die beide Messungen versoehnt: die Beziehung Lenkwinkel->Gierrate ist NICHT linear** - bei kleinen Winkeln (10-05) ist die lineare Verstaerkung zu hoch, bei grossen (09-21, mit Schlupf/Untersteuern) zu niedrig. Ein einzelner Faktor kann das nie loesen; zu pruefen mit `curve_proportionality.ps1` (k je Winkelbin) |
+| B8.43-A | **AUFGELOEST 2026-11-07 (B10.86): der Widerspruch war ein Schaetzartefakt, nicht die Maschine.** Fuenf HR-Logs, 1-s-Fenster, zwei unabhaengige Wahrheiten (Lage-Rate und Kurs-Rate), nur eindeutige Fenster: **L_eff 2,04...2,53 m, Median 2,2 m** gegen 2,14 m nominal -> **`effWheelbaseFac` bleibt 1,0**. Die 2,95 m aus B8.3 und die 1,30 aus 10-04 sind Zufallsziehungen: pro Frame ist die Lage-Rate bei kurzer Basislinie zu verrauscht (Kreuzkorrelation gegen `v*tan(delta)` ueber +-5 Frames flach bei r = 0,02...0,13), und ohne Signalschwelle setzt Rauschen den Quotienten. `curve_proportionality.ps1` ist damit **nicht mehr noetig** | `10_heading.md` B10.86 |
+
 <!-- aus 8. HeadingBridge: gemessene Entscheidungen aus den Code-Kommentaren (H) -->
 | B8.50 | **Die Skalen-Empfehlung ist nur Diagnose**: `steerScaleEstimate` wird aus den Daten geschaetzt (gemessen vs. vorhergesagte Kruemmung) und seit 09-27 **mit dem Lenkwinkel-OFFSET** (Betreiber-Ableitungsspalte) - **das Modell benutzt weiter `Config::steerScale`** | Betreiber-Entscheidung 09-27 |
 <!-- aus 8. HeadingBridge: gemessene Entscheidungen aus den Code-Kommentaren (H) -->

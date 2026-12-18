@@ -2,7 +2,7 @@
 
 > **Status: verbindlich seit 2026-10-11.** Betreiber-Entscheidung: "eher streng" (A + B + C),
 > drei Dateien, Version + Datum zur Zuordnung zu den Logs. Offen bleiben nur die **fachlichen**
-> Entscheidungen D1...D7 (`GRUNDZIELE.md` §9), der **Referenz-Log-Satz** fuer die Baseline und
+> Entscheidungen D1...D7 (`80_plan.md` §6), der **Referenz-Log-Satz** fuer die Baseline und
 > die zwei noch zu bauenden Artefakte (unten als *geplant* markiert).
 
 **Version 1.0.0 · 2026-10-11 · verbindlich fuer alle Logs ab 2026-09-20**
@@ -19,7 +19,7 @@ Kennzahlen-Panel). Versionierung: MAJOR Struktur, MINOR Inhalt, **PATCH vor jede
 | `00_ueberblick.md` | Befunde mit Beleg + Status, STAND-Block, Widersprueche | Verfahrensregeln |
 | `symptome.md` | je Symptom: Ursachen + Pruefung + **Chronik (Probleme/Loesungen)** | Theorie, Verfahren |
 
-Dazu unveraendert: `GRUNDZIELE.md` (Ziele/Messlatte), die drei Werkzeug-READMEs
+Dazu unveraendert: `01_ziele.md` (Ziele/Messlatte), die drei Werkzeug-READMEs
 (`tools/analysis`, `tools/heading_bridge`, `tools/sim`) und die datierten Fachdokumente
 (`heading_*`, `baseline_*`, `skew*`, `ring`, `f9p`, `imu_roll`, ...). Die Fachdokumente werden
 **nicht umgeschrieben**: ihre Befunde werden in die drei Dateien eingesammelt, das Dokument
@@ -131,13 +131,13 @@ Vorher aufschreiben, welche Kennzahl geprueft wird; danach das Log durch Tor 0/1
 | I2 | `psi_att` bleibt im Gutfall konstant | skewmech §3 |
 | I3 | `sc_b = 0` (der WAS besitzt die Null, nicht das Modell) | Spaltenkommentar |
 | I4 | `publim = 1` => Projektion <= 0,5 m vom Fix | 10-10 §6.1 |
-| I5 | kein Positionsschritt > 0,15 m im Fahren | GRUNDZIELE §1 |
+| I5 | kein Positionsschritt > 0,15 m im Fahren | 01_ziele.md §1 |
 | I6 | Kursquelle ist nie `proj` | 10-10 §2.2 |
-| I7 | WAS-Nullpunkt nur aus Rohfix, nie aus Heading | GRUNDZIELE §3.1 |
-| I8 | kein Sprung > 2 Grad/Frame im Heading | GRUNDZIELE §1 |
+| I7 | WAS-Nullpunkt nur aus Rohfix, nie aus Heading | WORKFLOW.md §8.1 |
+| I8 | kein Sprung > 2 Grad/Frame im Heading | 01_ziele.md §1 |
 | I9 | kein `src=deadreck` laenger als 2 s im Gutfall | `_l1010.ps1` |
 | I10 | Wheel-Quality unter `wheelQualityLowPct` => `yaw_zeroed = 1` und `yr = 0` (das Modell darf dann nicht fuehren) | report 10-02 §0, `yaw_zeroed`-Spalte |
-| I11 | Heading/`az_out` geht NIE in die VWAS-Nullpunktbildung ein; Nullpunkt nur aus Rohfix | GRUNDZIELE §3.1, I7 |
+| I11 | Heading/`az_out` geht NIE in die VWAS-Nullpunktbildung ein; Nullpunkt nur aus Rohfix | WORKFLOW.md §8.1, I7 |
 
 ## 5. Git-Regeln (das Gedaechtnis bezahlbar machen)
 
@@ -160,3 +160,48 @@ Feldbericht "90-Grad-Kurve wieder falsch" -> Symptomtabelle nennt drei bekannte 
 aus einem Log, dann **ein** Fix, dann **alle acht** Kennzahlen gegen die Baseline, dann Commit
 mit IDs. Bricht die Kurve spaeter erneut, sagt Tor 0 sofort **welche** Kennzahl sich seit
 welchem Commit verschlechtert hat - statt einer neuen Woche Ursachensuche.
+
+## 8. Arbeitsregeln (verbindlich)
+
+Diese Regeln gelten für jede Sitzung. Sie standen früher in `GRUNDZIELE.md` und gehören zum
+Ablauf, nicht zu den Zielen (Zahlen und Messlatte: `01_ziele.md`).
+
+* Erst messen, dann behaupten. Jede Aussage mit Log, Zeitstempel, Spalte.
+* **Vorhandene Werkzeuge benutzen und erweitern** (Karte in `00_ueberblick.md`), kein neues
+  Skript pro Fahrt: neue Fahrt = `-Filter` des vorhandenen Auswertewerkzeugs.
+* Ergebnis in `knowledge/` mit Datum; Firmware-Entscheidung als Messbeleg im Code-Kommentar.
+* Widerspruch zwischen zwei Messungen wird benannt und aufgelöst, nicht geglättet
+  (Liste in `80_plan.md`).
+* Firmware bleibt baubar (`pio run -e teensy41`); RAM1/RAM2 im Blick.
+* **Jede Änderung wird im Simulator verifiziert** (`tools/sim`, echte Quellen, live nach AgIO
+  über `$PAOGI`): messen → ändern → denselben Log erneut fahren → virtuelle Ausgabe **und**
+  AOG-Anzeige vergleichen → dann Feldprobe.
+
+### 8.1 Harte Architektur-Regel: KEIN Zirkelbezug
+
+Betreiber-Festlegung 10-11: *"wir müssen aufpassen, dass es keinen Zirkelbezug aus Heading für
+VWAS und VWAS → simuliertes Heading/Projektion gibt."* Daraus vier Regeln:
+
+1. **`psi` (unser Filterzustand) ist NIE die veröffentlichte Quelle**, wenn eine Messung
+   vorliegt. Veröffentlicht wird die **lagegeführte** Körperrichtung (gute Datenlage) oder
+   der **positionskursgeführte** Wert (schlechte Datenlage).
+2. **Kursquelle ist nur der Rohfix** (`lat/lon`), NIE die eigene publizierte Projektion.
+3. **Der WAS-Nullpunkt wird aus Rohpositionen gelernt** (Krümmung gegen Lenkwinkel), nie aus
+   Heading oder `az_out`.
+4. **Der Lenkwinkel ist nie die einzige Quelle des veröffentlichten Headings.** Genau das
+   passiert, wenn `psi` rausgeht: WAS → psi → Heading → (AOG lenkt) → WAS schließt sich
+   zum Kreis und eine 5,6-Grad-Schieflage wird zu einer dauerhaften Drehung.
+
+### 8.2 Vier Regime statt einer Kette
+
+| Datenlage | Träger (absolut) | Kurzzeit | Ausgabe |
+|---|---|---|---|
+| Empfänger gut und **eingeschwungen** | Attitude | Attitude | **live**, nur kurz gemittelt |
+| Lage zweifelhaft, Positionen gut (v > 0,5 m/s) | **Positionskurs** (Ring 2…5 m, krümmungskorrigiert) | Modell (nur Gegenprobe) | kursgeführt, stetig |
+| Positionen gut, sehr langsam (5 m dauern > 10 s) | letzter guter Kurs | Modell | halten / rampen |
+| alles schlecht (Brücke, Ausfall) | letzter Kurs + Modellrate, auf die physikalische Rate begrenzt | Modell | halten, keine Sprünge |
+
+Begründung aus den Logs: Positionskurs 0,10…1,11 Grad, Modell 13,9…29 Grad über 11…29 s
+Ausfallücken (10-10); Dual-Heading jittert 2…6 Grad/Frame, der Empfänger meldet 0,32…0,55
+(Faktor 10 zu optimistisch) → gleitender Durchschnitt im Gutfall, Rate-Limit bei Spikes.
+
