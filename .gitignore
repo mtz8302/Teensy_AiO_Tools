@@ -1,0 +1,8 @@
+# simulator build / scratch output
+tools/sim/tmp/
+*.exe
+*.o
+*.obj
+
+# a recorded field log dropped in the repo root stays local
+/*.txt
